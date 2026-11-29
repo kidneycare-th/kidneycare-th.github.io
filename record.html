@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บันทึกการดูแลตนเอง</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Sarabun', sans-serif; font-size: 20px; line-height: 1.5;
+         color: #1b2a4a; background: #f2f6fa; }
+  header { background: #1b3a6b; color: #fff; padding: 18px 16px; text-align: center; }
+  header h1 { margin: 0; font-size: 26px; font-weight: 700; }
+  header p { margin: 4px 0 0; font-size: 20px; }
+  .hint { padding: 14px 16px 0; font-size: 19px; color: #33476b; }
+  main { padding: 8px 12px 120px; }
+  .item { background: #fff; border-radius: 14px; padding: 16px; margin: 12px 0;
+          box-shadow: 0 1px 4px rgba(0,0,0,.08); border: 2px solid transparent; }
+  .item.answered { border-color: #c9d6e8; }
+  .q { font-weight: 600; margin-bottom: 12px; }
+  .q span { display: inline-block; min-width: 34px; height: 34px; line-height: 34px; text-align: center;
+            background: #1b3a6b; color: #fff; border-radius: 50%; margin-right: 8px; font-size: 18px; }
+  .btns { display: flex; gap: 10px; }
+  .btns button { flex: 1; min-height: 58px; font-family: inherit; font-size: 21px; font-weight: 600;
+                 border-radius: 12px; border: 2px solid #9fb2cc; background: #fff; color: #33476b; }
+  .btns button.yes.on { background: #2e8b57; border-color: #2e8b57; color: #fff; }
+  .btns button.no.on  { background: #e07b24; border-color: #e07b24; color: #fff; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; padding: 12px 16px 18px;
+           box-shadow: 0 -2px 8px rgba(0,0,0,.1); }
+  #save { width: 100%; min-height: 62px; font-family: inherit; font-size: 24px; font-weight: 700;
+          border: 0; border-radius: 14px; background: #1b3a6b; color: #fff; }
+  #save:disabled { background: #b8c3d3; }
+  #left { text-align: center; font-size: 18px; color: #5a6b85; margin-bottom: 8px; }
+  .notice { margin: 40px 16px; padding: 24px 18px; background: #fff; border-radius: 14px;
+            text-align: center; font-size: 21px; white-space: pre-line; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>บันทึกการดูแลตนเองวันนี้</h1>
+  <p id="date"></p>
+</header>
+
+<div id="loading" class="notice">กำลังเปิด…</div>
+<div id="message" class="notice hidden"></div>
+
+<div id="form" class="hidden">
+  <p class="hint">เลือกคำตอบให้ครบทุกข้อ แล้วกด "บันทึก"</p>
+  <main id="items"></main>
+  <footer>
+    <div id="left"></div>
+    <button id="save" disabled>บันทึก</button>
+  </footer>
+</div>
+
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+  // ===== ตั้งค่า =====
+  const LIFF_ID = '2012858788-KfKLDuOk';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyGg5J7YclojbovLUbhqyE3HAwpu4r1tzg3bjRiFO7UjUCipHoHEdmegt50c4BS9XC6/exec';
+  const SAVED_TEXT = '✅ บันทึกการดูแลตนเองแล้ว';
+
+  // ===== ข้อคำถาม 6 ข้อ =====
+  const ITEMS = [
+    'วันนี้ท่านไม่เติมเครื่องปรุงรสเค็ม ไม่ซดน้ำซุปหรือน้ำแกง และไม่รับประทานอาหารแปรรูปหรือของหมักดอง',
+    'วันนี้ท่านรับประทานโปรตีนคุณภาพดี เช่น เนื้อปลา ไข่ขาว เนื้อหมู เนื้อไก่ ไม่เกินวันละ 6 ช้อนโต๊ะ',
+    'วันนี้ท่านรับประทานยาครบทุกมื้อ ตรงขนาดและตรงเวลาตามแนวทางการรักษาของแพทย์',
+    'วันนี้ท่านออกกำลังกายรวมประมาณ 30 นาที',
+    'วันนี้ท่านไม่สูบบุหรี่ และไม่ดื่มเครื่องดื่มแอลกอฮอล์',
+    'วันนี้ท่านสังเกตอาการบวม ลักษณะปัสสาวะ และอาการเบื่ออาหารของตนเอง'
+  ];
+
+  // ===== ข้อความแจ้ง =====
+  const MSG = {
+    not_registered: 'บัญชีไลน์นี้ยังไม่ได้ลงทะเบียนเข้าร่วมโปรแกรม\nหากมีข้อสงสัย กดเมนู "ติดต่อสอบถาม" ได้ค่ะ',
+    period: 'ขณะนี้อยู่นอกช่วงเวลาบันทึกของโปรแกรมค่ะ',
+    error: 'ระบบขัดข้องชั่วคราว\nกรุณาปิดหน้านี้แล้วลองใหม่อีกครั้งค่ะ',
+    outside: 'กรุณาเปิดหน้านี้จากเมนู "บันทึกข้อมูล"\nในแชท ผู้ช่วยดูแลไต ค่ะ'
+  };
+
+  const answers = [null, null, null, null, null, null];
+  let idToken = '';
+
+  document.getElementById('date').textContent =
+    'วันที่ ' + new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  function show(id) {
+    ['loading', 'message', 'form'].forEach(function (x) {
+      document.getElementById(x).classList.toggle('hidden', x !== id);
+    });
+  }
+  function showMessage(text) {
+    document.getElementById('message').textContent = text;
+    show('message');
+  }
+
+  async function callApi(payload) {
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+    return res.json();
+  }
+
+  function renderItems() {
+    const box = document.getElementById('items');
+    ITEMS.forEach(function (text, i) {
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML =
+        '<div class="q"><span>' + (i + 1) + '</span>' + text + '</div>' +
+        '<div class="btns">' +
+        '<button class="yes">ทำได้</button>' +
+        '<button class="no">ยังไม่ได้ทำ</button>' +
+        '</div>';
+      const yes = div.querySelector('.yes');
+      const no = div.querySelector('.no');
+      yes.onclick = function () { choose(i, 1, div, yes, no); };
+      no.onclick = function () { choose(i, 0, div, yes, no); };
+      box.appendChild(div);
+    });
+    updateSave();
+  }
+
+  function choose(i, value, div, yes, no) {
+    answers[i] = value;
+    yes.classList.toggle('on', value === 1);
+    no.classList.toggle('on', value === 0);
+    div.classList.add('answered');
+    updateSave();
+  }
+
+  function updateSave() {
+    const left = answers.filter(function (a) { return a === null; }).length;
+    document.getElementById('save').disabled = left > 0;
+    document.getElementById('left').textContent =
+      left > 0 ? 'ยังเหลืออีก ' + left + ' ข้อ' : 'เลือกครบแล้ว กด "บันทึก" ได้เลยค่ะ';
+  }
+
+  document.getElementById('save').onclick = async function () {
+    const btn = this;
+    btn.disabled = true;
+    btn.textContent = 'กำลังบันทึก…';
+    try {
+      const r = await callApi({ action: 'save', idToken: idToken, answers: answers });
+      if (r.ok) {
+        await liff.sendMessages([{ type: 'text', text: SAVED_TEXT }]);
+        liff.closeWindow();
+        return;
+      }
+      if (r.error === 'limit') { showMessage(r.limitText); return; }
+      showMessage(MSG[r.error] || MSG.error);
+    } catch (e) {
+      showMessage(MSG.error);
+    }
+  };
+
+  async function start() {
+    try {
+      await liff.init({ liffId: LIFF_ID });
+      if (!liff.isInClient()) { showMessage(MSG.outside); return; }
+      idToken = liff.getIDToken();
+      const s = await callApi({ action: 'status', idToken: idToken });
+      if (!s.ok) { showMessage(MSG[s.error] || MSG.error); return; }
+      if (s.count >= s.max) { showMessage(s.limitText); return; }
+      renderItems();
+      show('form');
+    } catch (e) {
+      showMessage(MSG.error);
+    }
+  }
+  start();
+</script>
+</body>
+</html>

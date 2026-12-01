@@ -15,14 +15,33 @@
   .nav { display: flex; gap: 10px; padding: 14px 16px 0; }
   .nav button { flex: 1; font-family: inherit; font-size: 18px; font-weight: 600; padding: 12px 6px; border: 2px solid #1b3a6b; background: #fff; color: #1b3a6b; border-radius: 12px; }
   .nav button:disabled { border-color: #d0d4dc; color: #b8bcc4; }
-  .info { margin: 14px 16px 0; padding: 12px 14px; background: #fff; border-radius: 12px; font-size: 18px; line-height: 1.6; }
-  .legend { margin: 10px 16px 0; font-size: 16px; color: #555; }
-  .card { background: #fff; margin: 12px 16px; padding: 14px; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .name { font-weight: 600; line-height: 1.4; }
-  .bar { position: relative; height: 26px; background: #e6e9ef; border-radius: 13px; margin: 12px 0 8px; }
-  .fill { height: 100%; border-radius: 13px; }
-  .goal { position: absolute; top: -6px; bottom: -6px; width: 4px; background: #1b3a6b; border-radius: 2px; }
-  .num { font-size: 18px; line-height: 1.5; }
+  .box { background: #fff; margin: 12px 16px; padding: 14px; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .info { font-size: 18px; line-height: 1.6; }
+  .ctitle { font-weight: 700; margin-bottom: 8px; }
+
+  /* กราฟแท่ง */
+  .chart { display: flex; height: 260px; }
+  .yaxis { position: relative; width: 26px; margin-bottom: 34px; }
+  .yaxis span { position: absolute; right: 6px; transform: translateY(50%); font-size: 15px; color: #777; }
+  .plotwrap { flex: 1; display: flex; flex-direction: column; }
+  .plot { position: relative; flex: 1; border-bottom: 2px solid #9aa1ad; }
+  .grid { position: absolute; left: 0; right: 0; height: 1px; background: #eceef2; }
+  .cols { position: absolute; inset: 0; display: flex; }
+  .col { position: relative; flex: 1; height: 100%; }
+  .bar { position: absolute; bottom: 0; left: 20%; right: 20%; border-radius: 4px 4px 0 0; }
+  .val { position: absolute; left: 0; right: 0; text-align: center; font-size: 17px; font-weight: 700; }
+  .goal { position: absolute; left: 8%; right: 8%; height: 4px; margin-bottom: -2px; background: #1b3a6b; border-radius: 2px; }
+  .xlabels { display: flex; height: 34px; }
+  .xlabels span { flex: 1; text-align: center; font-size: 16px; padding-top: 6px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 16px; color: #444; }
+  .sw { display: inline-block; width: 16px; height: 16px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+  .ln { display: inline-block; width: 22px; height: 4px; background: #1b3a6b; border-radius: 2px; vertical-align: 4px; margin-right: 6px; }
+
+  .row { padding: 10px 0; border-bottom: 1px solid #eef0f4; line-height: 1.5; }
+  .row:last-child { border-bottom: 0; }
+  .rname { font-weight: 600; }
+  .rnum { font-size: 18px; }
   .ok { color: #2e8b57; font-weight: 700; }
   .not { color: #e07b24; font-weight: 700; }
   .msg { margin: 40px 20px; padding: 22px; background: #fff; border-radius: 14px; text-align: center; line-height: 1.6; white-space: pre-line; }
@@ -50,6 +69,9 @@ const ITEMS = [
   'ไม่สูบบุหรี่ ไม่ดื่มแอลกอฮอล์',
   'สังเกตอาการของตนเอง'
 ];
+const GREEN = '#2e8b57';
+const ORANGE = '#e07b24';
+const MAX_DAYS = 7;
 
 const MSG = {
   not_registered: 'บัญชีไลน์นี้ยังไม่ได้ลงทะเบียนเข้าร่วมโปรแกรม\nหากมีข้อสงสัย กดเมนู "ติดต่อสอบถาม" ได้ค่ะ',
@@ -92,6 +114,42 @@ async function load(week) {
   }
 }
 
+function pct(v) { return (v / MAX_DAYS * 100) + '%'; }
+
+function chartHtml(d) {
+  let y = '', grid = '';
+  for (let v = 0; v <= MAX_DAYS; v++) {
+    y += '<span style="bottom:' + pct(v) + '">' + v + '</span>';
+    if (v > 0) grid += '<div class="grid" style="bottom:' + pct(v) + '"></div>';
+  }
+  let cols = '', xl = '';
+  ITEMS.forEach(function (name, i) {
+    const done = d.done[i], goal = d.target[i];
+    const color = done >= goal ? GREEN : ORANGE;
+    const valStyle = done > 0
+      ? 'top:calc(100% - ' + pct(done) + ' + 4px);color:#fff'
+      : 'bottom:4px;color:#555';
+    cols += '<div class="col">' +
+              '<div class="bar" style="height:' + pct(done) + ';background:' + color + '"></div>' +
+              '<div class="goal" style="bottom:' + pct(goal) + '"></div>' +
+              '<div class="val" style="' + valStyle + '">' + done + '</div>' +
+            '</div>';
+    xl += '<span>ข้อ ' + (i + 1) + '</span>';
+  });
+  return '<div class="chart">' +
+           '<div class="yaxis">' + y + '</div>' +
+           '<div class="plotwrap">' +
+             '<div class="plot">' + grid + '<div class="cols">' + cols + '</div></div>' +
+             '<div class="xlabels">' + xl + '</div>' +
+           '</div>' +
+         '</div>' +
+         '<div class="legend">' +
+           '<span><span class="sw" style="background:' + GREEN + '"></span>ถึงเป้าหมาย</span>' +
+           '<span><span class="sw" style="background:' + ORANGE + '"></span>ยังไม่ถึงเป้าหมาย</span>' +
+           '<span><span class="ln"></span>เส้นเป้าหมาย</span>' +
+         '</div>';
+}
+
 function render() {
   const d = data;
   document.getElementById('sub').textContent = d.hasStart ? 'สัปดาห์ที่ ' + d.week + ' จาก 6' : '7 วันล่าสุด';
@@ -103,24 +161,20 @@ function render() {
   let info = 'วันที่ ' + thDate(d.from) + ' – ' + thDate(d.to) +
              '<br>บันทึกแล้ว ' + d.recordedDays + ' จาก ' + d.daysInWeek + ' วัน';
   if (d.hasStart && d.daysInWeek < 7) info += '<br><span style="color:#555">สัปดาห์นี้ยังไม่ครบ 7 วัน</span>';
-  h += '<div class="info">' + info + '</div>';
-  h += '<div class="legend">▮ เส้นสีน้ำเงินเข้ม คือ เป้าหมายของแต่ละข้อ</div>';
+  h += '<div class="box info">' + info + '</div>';
 
+  h += '<div class="box"><div class="ctitle">จำนวนวันที่ทำได้ เทียบกับเป้าหมาย</div>' + chartHtml(d) + '</div>';
+
+  let rows = '';
   ITEMS.forEach(function (name, i) {
-    const done = d.done[i];
-    const goal = d.target[i];
-    const ok = done >= goal;
-    const color = ok ? '#2e8b57' : '#e07b24';
-    h += '<div class="card">' +
-         '<div class="name">' + (i + 1) + '. ' + name + '</div>' +
-         '<div class="bar">' +
-           '<div class="fill" style="width:' + (done / 7 * 100) + '%;background:' + color + '"></div>' +
-           '<div class="goal" style="left:calc(' + (goal / 7 * 100) + '% - 2px)"></div>' +
-         '</div>' +
-         '<div class="num">ทำได้ <b>' + done + '</b> วัน · เป้าหมาย ' + goal + ' วัน<br>' +
-         (ok ? '<span class="ok">✔ ถึงเป้าหมาย</span>' : '<span class="not">ยังไม่ถึงเป้าหมาย</span>') +
-         '</div></div>';
+    const done = d.done[i], goal = d.target[i], ok = done >= goal;
+    rows += '<div class="row"><div class="rname">ข้อ ' + (i + 1) + ' ' + name + '</div>' +
+            '<div class="rnum">ทำได้ <b>' + done + '</b> วัน · เป้าหมาย ' + goal + ' วัน · ' +
+            (ok ? '<span class="ok">✔ ถึงเป้าหมาย</span>' : '<span class="not">ยังไม่ถึงเป้าหมาย</span>') +
+            '</div></div>';
   });
+  h += '<div class="box">' + rows + '</div>';
+
   document.getElementById('app').innerHTML = h;
 
   if (d.hasStart) {

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ผลการปฏิบัติ</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Sarabun', sans-serif; font-size: 20px; color: #222; background: #f4f6fa; padding-bottom: 96px; }
+  header { background: #1b3a6b; color: #fff; padding: 18px 16px; text-align: center; }
+  header h1 { margin: 0; font-size: 26px; }
+  header p { margin: 6px 0 0; font-size: 19px; opacity: .95; }
+  .nav { display: flex; gap: 10px; padding: 14px 16px 0; }
+  .nav button { flex: 1; font-family: inherit; font-size: 18px; font-weight: 600; padding: 12px 6px; border: 2px solid #1b3a6b; background: #fff; color: #1b3a6b; border-radius: 12px; }
+  .nav button:disabled { border-color: #d0d4dc; color: #b8bcc4; }
+  .info { margin: 14px 16px 0; padding: 12px 14px; background: #fff; border-radius: 12px; font-size: 18px; line-height: 1.6; }
+  .legend { margin: 10px 16px 0; font-size: 16px; color: #555; }
+  .card { background: #fff; margin: 12px 16px; padding: 14px; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .name { font-weight: 600; line-height: 1.4; }
+  .bar { position: relative; height: 26px; background: #e6e9ef; border-radius: 13px; margin: 12px 0 8px; }
+  .fill { height: 100%; border-radius: 13px; }
+  .goal { position: absolute; top: -6px; bottom: -6px; width: 4px; background: #1b3a6b; border-radius: 2px; }
+  .num { font-size: 18px; line-height: 1.5; }
+  .ok { color: #2e8b57; font-weight: 700; }
+  .not { color: #e07b24; font-weight: 700; }
+  .msg { margin: 40px 20px; padding: 22px; background: #fff; border-radius: 14px; text-align: center; line-height: 1.6; white-space: pre-line; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px; background: #fff; box-shadow: 0 -2px 6px rgba(0,0,0,.08); }
+  footer button { width: 100%; font-family: inherit; font-size: 22px; font-weight: 700; padding: 14px; border: 0; border-radius: 14px; background: #1b3a6b; color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 ผลการปฏิบัติ</h1>
+  <p id="sub">กำลังโหลด...</p>
+</header>
+<main id="app"></main>
+<footer><button onclick="closePage()">ปิดหน้านี้</button></footer>
+
+<script>
+const LIFF_ID = '2012858788-fq1i48pv';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyGg5J7YclojbovLUbhqyE3HAwpu4r1tzg3bjRiFO7UjUCipHoHEdmegt50c4BS9XC6/exec';
+
+const ITEMS = [
+  'ลดเค็ม',
+  'รับประทานโปรตีนไม่เกินวันละ 6 ช้อนโต๊ะ',
+  'รับประทานยาครบ ตรงขนาด ตรงเวลา',
+  'ออกกำลังกาย 30 นาที',
+  'ไม่สูบบุหรี่ ไม่ดื่มแอลกอฮอล์',
+  'สังเกตอาการของตนเอง'
+];
+
+const MSG = {
+  not_registered: 'บัญชีไลน์นี้ยังไม่ได้ลงทะเบียนเข้าร่วมโปรแกรม\nหากมีข้อสงสัย กดเมนู "ติดต่อสอบถาม" ได้ค่ะ',
+  period: 'ขณะนี้อยู่นอกช่วงเวลาของโปรแกรมค่ะ',
+  error: 'ระบบขัดข้องชั่วคราว\nกรุณาปิดหน้านี้แล้วลองใหม่อีกครั้งค่ะ',
+  outside: 'กรุณาเปิดหน้านี้จากเมนู "ผลการปฏิบัติ"\nในแชท ผู้ช่วยดูแลไต ค่ะ'
+};
+
+let idToken = '';
+let data = null;
+
+function show(text) {
+  document.getElementById('sub').textContent = '';
+  const box = document.createElement('div');
+  box.className = 'msg';
+  box.textContent = text;
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  app.appendChild(box);
+}
+
+function thDate(key) {
+  return new Date(key + 'T00:00:00+07:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+}
+
+async function callApi(payload) {
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+  return res.json();
+}
+
+async function load(week) {
+  document.getElementById('sub').textContent = 'กำลังโหลด...';
+  try {
+    const res = await callApi({ action: 'result', idToken: idToken, week: week });
+    if (!res.ok) { show(MSG[res.error] || MSG.error); return; }
+    data = res;
+    render();
+  } catch (e) {
+    show(MSG.error);
+  }
+}
+
+function render() {
+  const d = data;
+  document.getElementById('sub').textContent = d.hasStart ? 'สัปดาห์ที่ ' + d.week + ' จาก 6' : '7 วันล่าสุด';
+
+  let h = '';
+  if (d.hasStart) {
+    h += '<div class="nav"><button id="prev">◀ สัปดาห์ก่อน</button><button id="next">สัปดาห์ถัดไป ▶</button></div>';
+  }
+  let info = 'วันที่ ' + thDate(d.from) + ' – ' + thDate(d.to) +
+             '<br>บันทึกแล้ว ' + d.recordedDays + ' จาก ' + d.daysInWeek + ' วัน';
+  if (d.hasStart && d.daysInWeek < 7) info += '<br><span style="color:#555">สัปดาห์นี้ยังไม่ครบ 7 วัน</span>';
+  h += '<div class="info">' + info + '</div>';
+  h += '<div class="legend">▮ เส้นสีน้ำเงินเข้ม คือ เป้าหมายของแต่ละข้อ</div>';
+
+  ITEMS.forEach(function (name, i) {
+    const done = d.done[i];
+    const goal = d.target[i];
+    const ok = done >= goal;
+    const color = ok ? '#2e8b57' : '#e07b24';
+    h += '<div class="card">' +
+         '<div class="name">' + (i + 1) + '. ' + name + '</div>' +
+         '<div class="bar">' +
+           '<div class="fill" style="width:' + (done / 7 * 100) + '%;background:' + color + '"></div>' +
+           '<div class="goal" style="left:calc(' + (goal / 7 * 100) + '% - 2px)"></div>' +
+         '</div>' +
+         '<div class="num">ทำได้ <b>' + done + '</b> วัน · เป้าหมาย ' + goal + ' วัน<br>' +
+         (ok ? '<span class="ok">✔ ถึงเป้าหมาย</span>' : '<span class="not">ยังไม่ถึงเป้าหมาย</span>') +
+         '</div></div>';
+  });
+  document.getElementById('app').innerHTML = h;
+
+  if (d.hasStart) {
+    const prev = document.getElementById('prev');
+    const next = document.getElementById('next');
+    prev.disabled = d.week <= 1;
+    next.disabled = d.week >= d.maxWeek;
+    prev.onclick = function () { load(d.week - 1); };
+    next.onclick = function () { load(d.week + 1); };
+  }
+}
+
+function closePage() {
+  if (window.liff && liff.isInClient()) liff.closeWindow();
+  else window.close();
+}
+
+async function main() {
+  try { await liff.init({ liffId: LIFF_ID }); }
+  catch (e) { show(MSG.error); return; }
+  if (!liff.isInClient()) { show(MSG.outside); return; }
+  idToken = liff.getIDToken();
+  if (!idToken) { show(MSG.error); return; }
+  load();
+}
+main();
+</script>
+</body>
+</html>

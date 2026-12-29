@@ -20,19 +20,20 @@
   .ctitle { font-weight: 700; margin-bottom: 8px; }
 
   /* กราฟแท่ง */
-  .chart { display: flex; height: 260px; }
-  .yaxis { position: relative; width: 26px; margin-bottom: 34px; }
+  .chart { display: flex; height: 284px; }
+  .yaxis { position: relative; width: 26px; margin-bottom: 58px; }
   .yaxis span { position: absolute; right: 6px; transform: translateY(50%); font-size: 15px; color: #777; }
   .plotwrap { flex: 1; display: flex; flex-direction: column; }
   .plot { position: relative; flex: 1; border-bottom: 2px solid #9aa1ad; }
   .grid { position: absolute; left: 0; right: 0; height: 1px; background: #eceef2; }
   .cols { position: absolute; inset: 0; display: flex; }
   .col { position: relative; flex: 1; height: 100%; }
-  .bar { position: absolute; bottom: 0; left: 20%; right: 20%; border-radius: 4px 4px 0 0; }
+  .bar { position: absolute; bottom: 0; left: 14%; right: 14%; border-radius: 4px 4px 0 0; }
   .val { position: absolute; left: 0; right: 0; text-align: center; font-size: 17px; font-weight: 700; }
   .goal { position: absolute; left: 8%; right: 8%; height: 4px; margin-bottom: -2px; background: #1b3a6b; border-radius: 2px; }
   .xlabels { display: flex; height: 34px; }
-  .xlabels span { flex: 1; text-align: center; font-size: 16px; padding-top: 6px; }
+  .xlabels span { flex: 1; text-align: center; font-size: 17px; padding-top: 6px; }
+  .xtitle { height: 24px; line-height: 24px; text-align: center; font-size: 16px; color: #555; }
 
   .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 16px; color: #444; }
   .sw { display: inline-block; width: 16px; height: 16px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
@@ -63,10 +64,14 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbyGg5J7YclojbovLUbhqyE3
 
 const ITEMS = [
   'ลดเค็ม',
-  'รับประทานโปรตีนไม่เกินวันละ 6 ช้อนโต๊ะ',
+  'เลี่ยงเนื้อสัตว์แปรรูป',
+  'รับประทานโปรตีนไม่เกินมื้อละ 2 ช้อนโต๊ะ',
+  'รับประทานผักหรือผลไม้โพแทสเซียมต่ำ',
   'รับประทานยาครบ ตรงขนาด ตรงเวลา',
+  'ไม่ซื้อยามารับประทานเอง',
   'ออกกำลังกาย 30 นาที',
   'ไม่สูบบุหรี่ ไม่ดื่มแอลกอฮอล์',
+  'ดื่มน้ำตามปริมาณที่แนะนำ',
   'สังเกตอาการของตนเอง'
 ];
 const GREEN = '#2e8b57';
@@ -134,13 +139,14 @@ function chartHtml(d) {
               '<div class="goal" style="bottom:' + pct(goal) + '"></div>' +
               '<div class="val" style="' + valStyle + '">' + done + '</div>' +
             '</div>';
-    xl += '<span>ข้อ ' + (i + 1) + '</span>';
+    xl += '<span>' + (i + 1) + '</span>';
   });
   return '<div class="chart">' +
            '<div class="yaxis">' + y + '</div>' +
            '<div class="plotwrap">' +
              '<div class="plot">' + grid + '<div class="cols">' + cols + '</div></div>' +
              '<div class="xlabels">' + xl + '</div>' +
+             '<div class="xtitle">ข้อที่</div>' +
            '</div>' +
          '</div>' +
          '<div class="legend">' +
